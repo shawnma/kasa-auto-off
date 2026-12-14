@@ -1,6 +1,7 @@
 name: Pull request
 # Every PR: run the tests and build the image (not pushed).
-# Dependabot PRs whose update is patch are then merged automatically.
+# Dependabot PRs whose update is patch are then merged automatically,
+# except base-image (docker) updates, which change the runtime and wait for a human.
 # A merge made with GITHUB_TOKEN does not trigger push workflows, so this
 # workflow starts the image build on main itself; production picks the new
 # image up through its normal checks (health check, rollback, alerts).
@@ -42,7 +43,7 @@ jobs:
       - id: meta
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
       - name: Merge and build
-        if: steps.meta.outputs.update-type == 'version-update:semver-patch'
+        if: steps.meta.outputs.package-ecosystem != 'docker' && (steps.meta.outputs.update-type == 'version-update:semver-patch')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.pull_request.html_url }}

@@ -1,6 +1,6 @@
 # Weekly dependency updates. Minor and patch updates of one ecosystem come as
 # one grouped PR; .github/workflows/pull-request.yml tests it and merges it.
-# Major updates come as separate PRs and wait for a human.
+# Major updates (separate PRs) and base-image (docker) updates wait for a human.
 version: 2
 updates:
   - package-ecosystem: pip
