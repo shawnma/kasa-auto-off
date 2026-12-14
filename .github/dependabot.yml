@@ -1,5 +1,6 @@
 # Weekly dependency updates. Minor and patch updates of one ecosystem come as
-# one grouped PR; .github/workflows/pull-request.yml tests it and merges it.
+# one grouped PR, and so do its security fixes; .github/workflows/pull-request.yml
+# tests them and merges them.
 # Major updates (separate PRs) and base-image (docker) updates wait for a human.
 version: 2
 updates:
@@ -12,6 +13,9 @@ updates:
     groups:
       pip:
         update-types: [minor, patch]
+      pip_security:
+        applies-to: security-updates
+        patterns: ["*"]
   - package-ecosystem: docker
     directory: /
     schedule:
@@ -21,6 +25,9 @@ updates:
     groups:
       docker:
         update-types: [minor, patch]
+      docker_security:
+        applies-to: security-updates
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -30,3 +37,6 @@ updates:
     groups:
       github_actions:
         update-types: [minor, patch]
+      github_actions_security:
+        applies-to: security-updates
+        patterns: ["*"]
