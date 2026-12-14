@@ -1,0 +1,32 @@
+# Weekly dependency updates. Minor and patch updates of one ecosystem come as
+# one grouped PR; .github/workflows/pull-request.yml tests it and merges it.
+# Major updates come as separate PRs and wait for a human.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      pip:
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      docker:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      github_actions:
+        update-types: [minor, patch]

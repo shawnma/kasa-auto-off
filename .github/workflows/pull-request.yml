@@ -1,0 +1,51 @@
+name: Pull request
+# Every PR: run the tests and build the image (not pushed).
+# Dependabot PRs whose update is patch are then merged automatically.
+# A merge made with GITHUB_TOKEN does not trigger push workflows, so this
+# workflow starts the image build on main itself; production picks the new
+# image up through its normal checks (health check, rollback, alerts).
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Smoke test
+        run: pip install -r requirements.txt && python kasa_manager.py --help
+      - uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
+      - name: Build image (Dockerfile, not pushed)
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64
+          push: false
+
+  merge-dependabot:
+    needs: test
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository_owner == 'shawnma'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - name: Merge and build
+        if: steps.meta.outputs.update-type == 'version-update:semver-patch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.html_url }}
+        run: |
+          gh pr merge "$PR" --squash --delete-branch
+          gh workflow run container.yml --repo "$GITHUB_REPOSITORY" --ref main
