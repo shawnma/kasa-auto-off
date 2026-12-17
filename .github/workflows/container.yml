@@ -54,9 +54,18 @@ jobs:
       - name: Promote only the current main revision
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Fine-grained token: shawnma/homelab-infra only, Actions read/write.
+          DISPATCH_TOKEN: ${{ secrets.HOMELAB_INFRA_DISPATCH_TOKEN }}
           IMAGE: ghcr.io/shawnma/${{ matrix.image }}
           VERSION: ${{ steps.version.outputs.tag }}
         run: |
           if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA" ]; then
             docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE:$VERSION"
+            # Production deploys what homelab-infra's main pins (GitOps); ask it to pin this release.
+            if [ -n "$DISPATCH_TOKEN" ]; then
+              GH_TOKEN="$DISPATCH_TOKEN" gh workflow run pin-images.yml --repo shawnma/homelab-infra --ref main \
+                -f image="$IMAGE" -f version="$VERSION"
+            else
+              echo "::warning::HOMELAB_INFRA_DISPATCH_TOKEN is not set; not deployed. By hand: gh workflow run pin-images.yml -R shawnma/homelab-infra -f image=$IMAGE -f version=$VERSION"
+            fi
           fi
